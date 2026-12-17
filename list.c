@@ -1,55 +1,77 @@
 
 #include "list.h"
 
-int			initList(NumList *l, size_t maxSize){
-	if (maxSize <= 0)
+int			initList(NumList *l){
+	if (!l)
 		return (-1);
 
-	l->maxSize = maxSize;
-	l->num = malloc(maxSize * sizeof(int));
 	l->size = 0;
-
-	if (!l->num)
+	l->listHead = malloc(sizeof(List));
+	if (!l->listHead)
 		return (-2);
+	
+	l->listHead->num = 0;
+	l->listHead->next = NULL;
+	l->listHead->prev = NULL;
+
 	return (0);
 }
 
 int			addNum(NumList *l, int num){
-	if (l->size >= l->maxSize)
+	if (!l || !l->listHead)
 		return (-1);
 
-	l->num[l->size] = num;
+	List	*n = l->listHead->next;
+	List	*prev = l->listHead;
+	while (n != NULL && n->num < num){
+		prev = n;
+		n = n->next;
+	}
+
+	List	*newNum = malloc(sizeof(List));
+	if (!newNum)
+		return (-2);
+
+	newNum->num = num;
+	newNum->next = n;
+	newNum->prev = prev;
+	prev->next = newNum;
+	if (n != NULL)
+		n->prev = newNum;
+
 	l->size++;
+	return (0);
+}
+
+int			delList(NumList *l){
+	if (!l || !l->listHead)
+		return (-1);
+
+	List	*n = l->listHead;
+	while (n != NULL){
+		List	*next = n->next;
+		free(n);
+		n = next;
+	}
+
+	l->listHead = NULL;
+	l->size = 0;
 
 	return (0);
 }
 
-void		delList(NumList *l){
-	free(l->num);
-	l->num = NULL;
-	l->size = 0;
-	l->maxSize = 0;
-}
+int			printList(NumList *l){
+	if (!l || !l->listHead)
+		return (-1);
 
-void		printList(NumList *l){
-	for (int i = 0; i < l->size; i++){
-		printf("[%d] -> %d\n", i, l->num[i]);
+	List	*n = l->listHead->next;
+	int		i = 0;
+	while (n != NULL){
+		printf("[%d]\t=\t%d\n", i, n->num);
+		i++;
+		n = n->next;
 	}
 	printf("\n");
-}
-
-static int	compareNums(const void *a, const void *b){
-	int	aN = *(const int *)a;
-	int	bN = *(const int *)b;
-
-	if (aN > bN)
-		return (1);
-	if (aN < bN)
-		return (-1);
 
 	return (0);
-}
-
-void		sortList(NumList *l){
-	qsort(l->num, l->size, sizeof(int), compareNums);
 }

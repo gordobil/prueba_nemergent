@@ -1,3 +1,4 @@
+
 #ifndef LIST_H
 #define LIST_H
 
@@ -5,16 +6,21 @@
 #include <stdlib.h>
 #include <stddef.h>
 
+typedef struct s_list List;
+struct s_list {
+	int		num;
+	List	*next;
+	List	*prev;
+};
+
 typedef struct {
-	int		*num;
+	List	*listHead;
 	size_t	size;
-	size_t	maxSize;
 } NumList;
 
-int			initList(NumList *l, size_t maxSize);
+int			initList(NumList *l);
 int			addNum(NumList *l, int num);
-void		delList(NumList *l);
-void		printList(NumList *l);
-void		sortList(NumList *l);
+int			delList(NumList *l);
+int			printList(NumList *l);
 
 #endif
