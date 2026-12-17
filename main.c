@@ -48,18 +48,29 @@ int	error(int error){
 			fprintf(stderr, "Error: error initializing mutex.\n");
 			break ;
 		case 8:
-			fprintf(stderr, "Error: error creating threads.\n");
+			fprintf(stderr, "Error: error allocating memory.\n");
 			break ;
 		case 9:
 			fprintf(stderr, "Error: error joining threads.\n");
 			break ;
 		case 10:
-			fprintf(stderr, "Error: error allocating memory.\n");
+			fprintf(stderr, "Error: error creating threads.\n");
 			break ;
 		default:
 			fprintf(stderr, "Error.\n");
 	}
 	return (-1);
+}
+
+int	cleanup(ThreadList *positives, ThreadList *negatives, int errorCode){
+	pthread_mutex_destroy(&negatives->mutex);
+	delList(&positives->list);
+	delList(&negatives->list);
+	if (errorCode > 7)
+		pthread_mutex_destroy(&positives->mutex);
+	if (errorCode > 0)
+		return (error(errorCode));
+	return (0);
 }
 
 int	main(int argc, char **argv){
@@ -92,40 +103,38 @@ int	main(int argc, char **argv){
 	if (pthread_mutex_init(&positives.mutex, NULL) != 0)
 		return (delList(&positives.list), delList(&negatives.list), error(7));
 	if (pthread_mutex_init(&negatives.mutex, NULL) != 0)
-		return (pthread_mutex_destroy(&positives.mutex), delList(&positives.list), delList(&negatives.list), error(7));
+		return (cleanup(&positives, &negatives, 7));
 
 	pthread_t	*threads = malloc(threadNum * sizeof(pthread_t));
 	if (!threads)
-		return (pthread_mutex_destroy(&positives.mutex), pthread_mutex_destroy(&negatives.mutex),
-				delList(&positives.list), delList(&negatives.list), error(10));
+		return (cleanup(&positives, &negatives, 8));
 	ThreadData	*threadData = malloc(threadNum * sizeof(ThreadData));
 	if (!threadData)
-		return (pthread_mutex_destroy(&positives.mutex), pthread_mutex_destroy(&negatives.mutex),
-				delList(&positives.list), delList(&negatives.list), free(threads), error(10));
+		return (cleanup(&positives, &negatives, 8));
 
 	srand(time(NULL));
+	int	createdThreads = 0;
 
 	for (int i = 0; i < threadNum; i++){
 		threadData[i].positives = &positives;
 		threadData[i].negatives = &negatives;
 		threadData[i].numsPerThread = numsPerThread;
 		if (pthread_create(&threads[i], NULL, threadExec, &threadData[i]) != 0)
-			return (delList(&positives.list), delList(&negatives.list), free(threads), free(threadData),
-					pthread_mutex_destroy(&positives.mutex), pthread_mutex_destroy(&negatives.mutex), error(8));
+			break ;
+		createdThreads++;
 	}
 
-	for (int i = 0; i < threadNum; i++){
+	for (int i = 0; i < createdThreads; i++){
 		if (pthread_join(threads[i], NULL) != 0)
-			return (delList(&positives.list), delList(&negatives.list), free(threads), free(threadData),
-					pthread_mutex_destroy(&positives.mutex), pthread_mutex_destroy(&negatives.mutex), error(9));
+			return (free(threads), free(threadData), cleanup(&positives, &negatives, 9));
 	}
+
+	if (createdThreads != threadNum)
+		return (free(threads), free(threadData), cleanup(&positives, &negatives, 10));
 
 	printList(&positives.list);
 	printList(&negatives.list);
-	delList(&positives.list);
-	delList(&negatives.list);
-	pthread_mutex_destroy(&positives.mutex);
-	pthread_mutex_destroy(&negatives.mutex);
+	cleanup(&positives, &negatives, 0);
 	free(threads);
 	free(threadData);
 

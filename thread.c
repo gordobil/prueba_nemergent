@@ -10,16 +10,24 @@ void	*threadExec(void *threadPointer){
 
 	for (int i = 0; i < thread->numsPerThread; i++){
 		int	n = randomInt();
-		if (n >= 0){
-			pthread_mutex_lock(&thread->positives->mutex);
-			addNum(&thread->positives->list, n);
-			pthread_mutex_unlock(&thread->positives->mutex);
+		if (n > 0){
+			if (pthread_mutex_lock(&thread->positives->mutex) != 0)
+				break ;
+			if (addNum(&thread->positives->list, n) != 0)
+				break ;
+			if (pthread_mutex_unlock(&thread->positives->mutex) != 0)
+				break ;
 		}
-		else{
-			pthread_mutex_lock(&thread->negatives->mutex);
-			addNum(&thread->negatives->list, n);
-			pthread_mutex_unlock(&thread->negatives->mutex);
+		else if (n < 0){
+			if (pthread_mutex_lock(&thread->negatives->mutex) != 0)
+				break ;
+			if (addNum(&thread->negatives->list, n) != 0)
+				break ;
+			if (pthread_mutex_unlock(&thread->negatives->mutex) != 0)
+				break ;
 		}
+		else
+			continue ;
 	}
 
 	return (NULL);
